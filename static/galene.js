@@ -434,7 +434,9 @@ function gotClose(code, reason) {
     closeSafariStream();
     stopConferenceTimer();
     stopStatsCollector();
-    scheduleReconnect();
+    // Don't reconnect if user explicitly left (normal close)
+    if(code !== 1000)
+        scheduleReconnect();
     setConnected(false);
     if(code !== 1000) {
         console.warn('Socket close', code, reason);
