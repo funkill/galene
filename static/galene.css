@@ -688,6 +688,11 @@ textarea.form-reply {
     display: none;
 }
 
+.header-continue {
+    padding-left: 10px;
+    color: darkgray;
+}
+
 #title {
     text-align: center;
 }
@@ -865,12 +870,12 @@ h1 {
     column-gap: 10px;
     position: absolute;
     top: 0;
-    right: 0; 
+    right: 0;
     bottom: 0;
-    min-width: 100%; 
+    min-width: 100%;
     min-height: 100%;
-    width: auto; 
-    height: auto; 
+    width: auto;
+    height: auto;
     z-index: var(--z-peers);
     background-size: cover;
     overflow: hidden;
@@ -1252,7 +1257,7 @@ header .collapse:hover {
 
     /* Reappearing the sidebar on toggle button click */
     #left-sidebar {
-        margin-left: 0; 
+        margin-left: 0;
     }
 
     .sidenav a {padding: 10px 10px;}
