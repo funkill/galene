@@ -871,6 +871,9 @@ func StartClient(conn *websocket.Conn, addr net.Addr) (err error) {
 		done:    make(chan struct{}),
 	}
 
+	registerWebClient(c)
+	defer unregisterWebClient(c)
+
 	defer close(c.done)
 
 	c.writeCh = make(chan interface{}, 100)
@@ -890,6 +893,17 @@ func StartClient(conn *websocket.Conn, addr net.Addr) (err error) {
 	}()
 
 	return clientLoop(c, conn, versionError)
+}
+
+// webClients is the registry of active web clients for metrics.
+var webClients sync.Map
+
+func registerWebClient(c *webClient) {
+	webClients.Store(c.id, c)
+}
+
+func unregisterWebClient(c *webClient) {
+	webClients.Delete(c.id)
 }
 
 type pushConnAction struct {
