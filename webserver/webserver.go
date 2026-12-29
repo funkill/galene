@@ -839,5 +839,10 @@ func metricsHandler(w http.ResponseWriter, r *http.Request) {
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
 	fmt.Fprintf(w, "galene_mem_alloc_bytes %d\n", ms.Alloc)
-	fmt.Fprintf(w, "galene_mem_sys_bytes %d\n", ms.Sys)
+rm := rtpconn.AggregateRtpMetrics()
+	fmt.Fprintf(w, "galene_rtp_clients %d\n", rm.Clients)
+	fmt.Fprintf(w, "galene_rtp_up_tracks %d\n", rm.UpTracks)
+	fmt.Fprintf(w, "galene_rtp_down_tracks %d\n", rm.DownTracks)
+	fmt.Fprintf(w, "galene_rtp_total_loss %f\n", rm.TotalLoss)
+	fmt.Fprintf(w, "galene_rtp_max_rtt_ms %f\n", rm.MaxRttMs)
 }
