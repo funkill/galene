@@ -28,6 +28,7 @@
 let group;
 let conferenceStart = null;
 let conferenceTimer = null;
+let statsTimer = null;
 async function sendMetrics(payload) {
     let endpoint = groupStatus && groupStatus.metricsEndpoint;
     if(!endpoint)
