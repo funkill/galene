@@ -28,7 +28,6 @@
 let group;
 let conferenceStart = null;
 let conferenceTimer = null;
-let statsTimer = null;
 async function sendMetrics(payload) {
     let endpoint = groupStatus && groupStatus.metricsEndpoint;
     if(!endpoint)
@@ -2620,27 +2619,31 @@ async function gotJoined(kind, group, perms, status, data, error, message) {
     else
         this.request(mapRequest(getSettings().request));
 
-if(('mediaDevices' in navigator) &&
-        ('getUserMedia' in navigator.mediaDevices) &&
-        serverConnection.permissions.indexOf('present') >= 0 &&
-        !findUpMedia('camera')) {
-        // If explicitly requested 'mike', set video to ''; otherwise default to both
-        if(presentRequested === 'mike') {
-            updateSettings({video: ''});
+    if(('mediaDevices' in navigator) &&
+       ('getUserMedia' in navigator.mediaDevices) &&
+       serverConnection.permissions.indexOf('present') >= 0 &&
+       !findUpMedia('camera')) {
+        if(present) {
+            if(present === 'mike')
+                updateSettings({video: ''});
+            else if(present === 'both')
+                delSetting('video');
             reflectSettings();
+
+            let button = getButtonElement('presentbutton');
+            button.disabled = true;
+            try {
+                await addLocalMedia();
+            } finally {
+                button.disabled = false;
+            }
         } else {
-            // Default: enable both audio and video (also for 'both' or null)
-            delSetting('video');
-            reflectSettings();
-        }
-        let button = getButtonElement('presentbutton');
-        button.disabled = true;
-        try {
-            await addLocalMedia();
-        } finally {
-            button.disabled = false;
+            displayMessage(
+                "Press Enable to enable your camera or microphone"
+            );
         }
     }
+}
 
 /**
  * @param {TransferredFile} f
