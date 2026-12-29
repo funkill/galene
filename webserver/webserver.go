@@ -836,4 +836,8 @@ func metricsHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "galene_groups %d\n", groups)
 	fmt.Fprintf(w, "galene_clients %d\n", clients)
 	fmt.Fprintf(w, "galene_goroutines %d\n", runtime.NumGoroutine())
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	fmt.Fprintf(w, "galene_mem_alloc_bytes %d\n", ms.Alloc)
+	fmt.Fprintf(w, "galene_mem_sys_bytes %d\n", ms.Sys)
 }
