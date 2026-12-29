@@ -2357,7 +2357,19 @@ function startConferenceTimer() {
     conferenceTimer = setInterval(update, 1000);
 }
 
-let statsTimer = null;
+function hasFeature(name) {
+    try {
+        let params = new URLSearchParams(window.location.search);
+        let features = params.getAll('features[]');
+        if(features.indexOf(name) >= 0)
+            return true;
+        // also support single features= param
+        let single = params.get('features');
+        if(single && single.split(',').indexOf(name) >= 0)
+            return true;
+    } catch(e) {}
+    return false;
+}
 
 function startStatsCollector() {
     if(statsTimer)
@@ -2403,12 +2415,14 @@ function setupNetworkWarning() {
     if(!('connection' in navigator))
         return;
     let conn = navigator.connection;
-    function warn() {
-        if(conn.effectiveType && (conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g'))
-            displayWarning('Weak network detected: ' + conn.effectiveType);
+    let elt = document.getElementById('network-warning');
+    function update() {
+        let weak = !!(conn.effectiveType && (conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g' || conn.effectiveType === '3g'));
+        if(elt)
+            elt.classList.toggle('invisible', !weak);
     }
-    conn.addEventListener('change', warn);
-    warn();
+    conn.addEventListener('change', update);
+    update();
 }
 
 /**

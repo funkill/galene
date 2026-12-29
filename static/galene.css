@@ -675,12 +675,17 @@ textarea.form-reply {
     color: #ebebeb;
 }
 
-.header-conftime {
+.network-warning {
     margin-left: 12px;
-    font-size: 0.85em;
-    opacity: 0.8;
-    color: #ebebeb;
-    line-height: 2;
+    padding: 2px 8px;
+    background: #c0392b;
+    color: #fff;
+    border-radius: 4px;
+    font-size: 0.8em;
+}
+
+.network-warning.invisible {
+    display: none;
 }
 
 #title {
