@@ -2426,14 +2426,20 @@ function startStatsCollector() {
             try {
                 let report = await c.pc.getStats();
                 let rtt = null, lost = 0, jitter = null, bitrate = null;
-                let debugTypes = [];
+                let succeededCandidatePairRTT = null;
+                let transportRTT = null;
                 report.forEach((s) => {
-                    debugTypes.push(s.type);
-                    // RTT from candidate pair or transport
-                    if(s.type === 'candidate-pair' && s.currentRoundTripTime != null)
-                        rtt = s.currentRoundTripTime;
+                    // RTT from candidate pair - prefer succeeded state
+                    if(s.type === 'candidate-pair') {
+                        if(s.currentRoundTripTime != null) {
+                            if(s.state === 'succeeded')
+                                succeededCandidatePairRTT = s.currentRoundTripTime;
+                            else if(succeededCandidatePairRTT === null && transportRTT === null)
+                                transportRTT = s.currentRoundTripTime;
+                        }
+                    }
                     if(s.type === 'transport' && s.currentRoundTripTime != null)
-                        rtt = s.currentRoundTripTime;
+                        transportRTT = s.currentRoundTripTime;
                     // Inbound RTP (down-stream)
                     if(s.type === 'inbound-rtp') {
                         lost += (s.packetsLost || 0);
@@ -2449,7 +2455,7 @@ function startStatsCollector() {
                             bitrate = s.bytesSent * 8;
                     }
                 });
-                clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter, 'bitrate=', bitrate, 'types=' + debugTypes.join(','));
+                rtt = succeededCandidatePairRTT !== null ? succeededCandidatePairRTT : transportRTT;
                 clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter);
                 metrics.push({id: id, label: c.label || '', rtt: rtt, lost: lost, jitter: jitter});
             } catch(e) {
