@@ -26,6 +26,13 @@
  * @type {string}
  */
 let group;
+let conferenceStart = null;
+let conferenceTimer = null;
+
+function clog(level, ...args) {
+    let ts = new Date().toISOString();
+    console.log(`[${ts}] [${level}]`, ...args);
+}
 
 /**
  * The connection to the server.
@@ -263,6 +270,7 @@ function setConnected(connected) {
     let connectionbox = document.getElementById('login-container');
     if(connected) {
         clearChat();
+        setupNetworkWarning();
         let testCamera =  /** @type{HTMLDetailsElement} */
             (document.getElementById('test-camera'));
         // this causes the camera test to stop running
@@ -393,8 +401,11 @@ function onPeerConnection() {
  * @param {string} reason
  */
 function gotClose(code, reason) {
+    clog('warn', 'socket close', code, reason);
     closeUpMedia();
     closeSafariStream();
+    stopConferenceTimer();
+    stopStatsCollector();
     setConnected(false);
     if(code !== 1000) {
         console.warn('Socket close', code, reason);
@@ -409,6 +420,7 @@ function gotClose(code, reason) {
  * @param {Stream} c
  */
 function gotDownStream(c) {
+    clog('info', 'downstream', c.localId, c.label);
     c.onclose = function(replace) {
         if(!replace)
             delMedia(c.localId);
@@ -956,6 +968,7 @@ async function setMediaChoices(done) {
 function newUpStream(localId) {
     if(!serverConnection)
         throw new Error("Not connected");
+    clog('info', 'upstream create', localId);
     let c = serverConnection.newUpStream(localId);
     c.onstatus = function(status) {
         setMediaStatus(c);
@@ -2323,6 +2336,81 @@ function setTitle(title) {
         set('Galène');
 }
 
+function startConferenceTimer() {
+    conferenceStart = Date.now();
+    if(conferenceTimer)
+        clearInterval(conferenceTimer);
+    function update() {
+        if(!conferenceStart)
+            return;
+        let elapsed = Math.floor((Date.now() - conferenceStart) / 1000);
+        let h = Math.floor(elapsed / 3600);
+        let m = Math.floor((elapsed % 3600) / 60);
+        let s = elapsed % 60;
+        let pad = (x) => (x < 10 ? '0' : '') + x;
+        let text = (h > 0 ? pad(h) + ':' : '') + pad(m) + ':' + pad(s);
+        let elt = document.getElementById('conftime');
+        if(elt)
+            elt.textContent = text;
+    }
+    update();
+    conferenceTimer = setInterval(update, 1000);
+}
+
+let statsTimer = null;
+
+function startStatsCollector() {
+    if(statsTimer)
+        clearInterval(statsTimer);
+    async function collect() {
+        if(!serverConnection)
+            return;
+        let all = Object.assign({}, serverConnection.up || {}, serverConnection.down || {});
+        for(let id in all) {
+            let c = all[id];
+            if(!c || !c.pc)
+                continue;
+            try {
+                let report = await c.pc.getStats();
+                let rtt = null, lost = 0, jitter = null, bitrate = null;
+                report.forEach((s) => {
+                    if(s.type === 'candidate-pair' && s.state === 'succeeded' && s.currentRoundTripTime != null)
+                        rtt = s.currentRoundTripTime;
+                    if(s.type === 'inbound-rtp') {
+                        lost += (s.packetsLost || 0);
+                        if(s.jitter != null)
+                            jitter = s.jitter;
+                    }
+                });
+                clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter);
+            } catch(e) {
+                clog('warn', 'stats error', id, e);
+            }
+        }
+    }
+    collect();
+    statsTimer = setInterval(collect, 5000);
+}
+
+function stopStatsCollector() {
+    if(statsTimer) {
+        clearInterval(statsTimer);
+        statsTimer = null;
+    }
+}
+
+function setupNetworkWarning() {
+    if(!('connection' in navigator))
+        return;
+    let conn = navigator.connection;
+    function warn() {
+        if(conn.effectiveType && (conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g'))
+            displayWarning('Weak network detected: ' + conn.effectiveType);
+    }
+    conn.addEventListener('change', warn);
+    warn();
+}
+
 /**
  * Under Safari, we request access to the camera at startup in order to
  * enable autoplay.  The camera stream is stored in safariStream.
@@ -2381,6 +2469,8 @@ async function gotJoined(kind, group, perms, status, data, error, message) {
         return;
     case 'leave':
         closeSafariStream();
+        stopConferenceTimer();
+        stopStatsCollector();
         this.close();
         setButtonsVisibility();
         setChangePassword(null);
@@ -2410,6 +2500,8 @@ async function gotJoined(kind, group, perms, status, data, error, message) {
         openSafariStream();
         if(kind === 'change')
             return;
+        startConferenceTimer();
+        startStatsCollector();
         break;
     default:
         token = null;

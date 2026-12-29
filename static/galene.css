@@ -673,7 +673,14 @@ textarea.form-reply {
     font-size: 1rem;
     font-weight: 700;
     color: #ebebeb;
-    line-height: 2em;
+}
+
+.header-conftime {
+    margin-left: 12px;
+    font-size: 0.85em;
+    opacity: 0.8;
+    color: #ebebeb;
+    line-height: 2;
 }
 
 #title {
