@@ -1553,6 +1553,8 @@ function mapVideoToLow(requested) {
 function reconsiderDownRate(id) {
     if(!serverConnection)
         return;
+    if(hasFeature('no-adopt-bitrate'))
+        return;
     if(!id) {
         for(let id in serverConnection.down) {
             reconsiderDownRate(id);
@@ -1581,6 +1583,12 @@ function reconsiderDownRate(id) {
         let h = media.scrollHeight;
         if(w && h && w * h <= 320 * 240) {
             low = true;
+        }
+        // Network-aware: force low quality on weak connections
+        if('connection' in navigator) {
+            let et = navigator.connection.effectiveType;
+            if(et === '2g' || et === 'slow-2g' || et === '3g')
+                low = true;
         }
     }
 
