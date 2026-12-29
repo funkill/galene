@@ -28,6 +28,9 @@
 let group;
 let conferenceStart = null;
 let conferenceTimer = null;
+let statsTimer = null;
+let reconnectTimer = null;
+let reconnectAttempt = 0;
 
 function clog(level, ...args) {
     let ts = new Date().toISOString();
@@ -406,6 +409,7 @@ function gotClose(code, reason) {
     closeSafariStream();
     stopConferenceTimer();
     stopStatsCollector();
+    scheduleReconnect();
     setConnected(false);
     if(code !== 1000) {
         console.warn('Socket close', code, reason);
@@ -2411,6 +2415,35 @@ function stopStatsCollector() {
     }
 }
 
+function scheduleReconnect() {
+    if(hasFeature('no-reconnect'))
+        return;
+    if(reconnectTimer)
+        return;
+    let delay = Math.min(30000, 1000 * Math.pow(2, reconnectAttempt));
+    reconnectAttempt++;
+    clog('info', 'scheduling reconnect in', delay, 'ms');
+    reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        clog('info', 'attempting reconnect', reconnectAttempt);
+        try {
+            if(serverConnection && groupStatus.endpoint)
+                serverConnection.connect(groupStatus.endpoint);
+        } catch(e) {
+            clog('error', 'reconnect failed', e);
+            scheduleReconnect();
+        }
+    }, delay);
+}
+
+function cancelReconnect() {
+    if(reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+    reconnectAttempt = 0;
+}
+
 function setupNetworkWarning() {
     if(!('connection' in navigator))
         return;
@@ -2516,6 +2549,7 @@ async function gotJoined(kind, group, perms, status, data, error, message) {
             return;
         startConferenceTimer();
         startStatsCollector();
+        cancelReconnect();
         break;
     default:
         token = null;
