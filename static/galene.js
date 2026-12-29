@@ -435,8 +435,8 @@ function gotClose(code, reason) {
     closeSafariStream();
     stopConferenceTimer();
     stopStatsCollector();
-    // Don't reconnect if user explicitly left (normal close)
-    if(code !== 1000)
+    // Don't reconnect on normal close (1000) or abnormal close without retry (1006)
+    if(code !== 1000 && code !== 1006)
         scheduleReconnect();
     setConnected(false);
     if(code !== 1000) {
