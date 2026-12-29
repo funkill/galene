@@ -28,7 +28,21 @@
 let group;
 let conferenceStart = null;
 let conferenceTimer = null;
-let statsTimer = null;
+async function sendMetrics(payload) {
+    let endpoint = groupStatus && groupStatus.metricsEndpoint;
+    if(!endpoint)
+        return;
+    try {
+        await fetch(endpoint, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+            keepalive: true
+        });
+    } catch(e) {
+        clog('warn', 'metrics send failed', e);
+    }
+}
 let reconnectTimer = null;
 let reconnectAttempt = 0;
 
@@ -2390,6 +2404,7 @@ function startStatsCollector() {
         if(!serverConnection)
             return;
         let all = Object.assign({}, serverConnection.up || {}, serverConnection.down || {});
+        let metrics = [];
         for(let id in all) {
             let c = all[id];
             if(!c || !c.pc)
@@ -2407,10 +2422,13 @@ function startStatsCollector() {
                     }
                 });
                 clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter);
+                metrics.push({id: id, label: c.label || '', rtt: rtt, lost: lost, jitter: jitter});
             } catch(e) {
                 clog('warn', 'stats error', id, e);
             }
         }
+        if(metrics.length)
+            sendMetrics({group: group, user: serverConnection.username, ts: Date.now(), streams: metrics});
     }
     collect();
     statsTimer = setInterval(collect, 5000);
