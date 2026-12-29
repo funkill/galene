@@ -2426,7 +2426,9 @@ function startStatsCollector() {
             try {
                 let report = await c.pc.getStats();
                 let rtt = null, lost = 0, jitter = null, bitrate = null;
+                let debugTypes = [];
                 report.forEach((s) => {
+                    debugTypes.push(s.type);
                     // RTT from candidate pair or transport
                     if(s.type === 'candidate-pair' && s.currentRoundTripTime != null)
                         rtt = s.currentRoundTripTime;
@@ -2447,7 +2449,7 @@ function startStatsCollector() {
                             bitrate = s.bytesSent * 8;
                     }
                 });
-                clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter, 'bitrate=', bitrate);
+                clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter, 'bitrate=', bitrate, 'types=' + debugTypes.join(','));
                 clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter);
                 metrics.push({id: id, label: c.label || '', rtt: rtt, lost: lost, jitter: jitter});
             } catch(e) {
