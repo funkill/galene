@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -51,6 +52,7 @@ func Serve(address string, dataDir string) error {
 	http.HandleFunc("/ws", wsHandler)
 	http.HandleFunc("/public-groups.json", publicHandler)
 	http.HandleFunc("/galene-api/", apiHandler)
+	http.HandleFunc("/metrics", metricsHandler)
 
 	s := &http.Server{
 		Addr:              address,
@@ -820,4 +822,18 @@ func Shutdown() {
 	defer cancel()
 	server.Shutdown(ctx)
 	server = nil
+}
+
+func metricsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+	var groups int
+	var clients int
+	group.Range(func(g *group.Group) bool {
+		groups++
+		clients += g.ClientCount()
+		return true
+	})
+	fmt.Fprintf(w, "galene_groups %d\n", groups)
+	fmt.Fprintf(w, "galene_clients %d\n", clients)
+	fmt.Fprintf(w, "galene_goroutines %d\n", runtime.NumGoroutine())
 }
