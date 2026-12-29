@@ -46,6 +46,17 @@ async function sendMetrics(payload) {
 let reconnectTimer = null;
 let reconnectAttempt = 0;
 
+function stopConferenceTimer() {
+    if(conferenceTimer) {
+        clearInterval(conferenceTimer);
+        conferenceTimer = null;
+    }
+    conferenceStart = null;
+    let elt = document.getElementById('conftime');
+    if(elt)
+        elt.textContent = '';
+}
+
 function clog(level, ...args) {
     let ts = new Date().toISOString();
     console.log(`[${ts}] [${level}]`, ...args);
@@ -2444,6 +2455,14 @@ function stopStatsCollector() {
 function scheduleReconnect() {
     if(hasFeature('no-reconnect'))
         return;
+    if(reconnectAttempt >= 3) {
+        clog('warn', 'reconnect attempts exhausted, ending conference');
+        cancelReconnect();
+        stopConferenceTimer();
+        stopStatsCollector();
+        setConnected(false);
+        return;
+    }
     if(reconnectTimer)
         return;
     let delay = Math.min(30000, 1000 * Math.pow(2, reconnectAttempt));
