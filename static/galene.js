@@ -2427,28 +2427,27 @@ function startStatsCollector() {
                 let report = await c.pc.getStats();
                 let rtt = null, lost = 0, jitter = null, bitrate = null;
                 report.forEach((s) => {
-                    // RTT from candidate pair
-                    if(s.type === 'candidate-pair' && s.state === 'succeeded' && s.currentRoundTripTime != null)
+                    // RTT from candidate pair or transport
+                    if(s.type === 'candidate-pair' && s.currentRoundTripTime != null)
                         rtt = s.currentRoundTripTime;
-                    // Inbound RTP (down-stream): packetsLost, jitter
+                    if(s.type === 'transport' && s.currentRoundTripTime != null)
+                        rtt = s.currentRoundTripTime;
+                    // Inbound RTP (down-stream)
                     if(s.type === 'inbound-rtp') {
                         lost += (s.packetsLost || 0);
                         if(s.jitter != null)
                             jitter = s.jitter;
                     }
-                    // Outbound RTP (up-stream): packetsLost, jitter
+                    // Outbound RTP (up-stream)
                     if(s.type === 'outbound-rtp') {
                         lost += (s.packetsLost || 0);
                         if(s.jitter != null)
                             jitter = s.jitter;
-                        if(s.bytesSent != null && s.timestamp != null && s.previousTimestamp != null) {
-                            let delta = (s.bytesSent - (s.previousBytesSent || 0)) * 8;
-                            let elapsed = (s.timestamp - (s.previousTimestamp || 0)) / 1000;
-                            if(elapsed > 0)
-                                bitrate = Math.max(bitrate || 0, delta / elapsed);
-                        }
+                        if(s.bytesSent != null && s.bytesSent > 0)
+                            bitrate = s.bytesSent * 8;
                     }
                 });
+                clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter, 'bitrate=', bitrate);
                 clog('stats', id, c.label || '', 'rtt=', rtt, 'lost=', lost, 'jitter=', jitter);
                 metrics.push({id: id, label: c.label || '', rtt: rtt, lost: lost, jitter: jitter});
             } catch(e) {
